@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Демо-версия</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#EDF0ED;--card:#FBFCFB;--ink:#1D1D1F;--mute:#6E6E73;--line:rgba(60,60,67,.18);--g:#147A41;--gd:#0B5D32;--gsoft:#E0EFE5;--blue:#007AFF;--onG:#FFFFFF;--seg:rgba(118,118,128,.14);--warn:#C62828;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#1C1C1E;--ink:#F5F5F7;--mute:#98989F;--line:rgba(235,235,245,.18);--g:#2FA862;--gd:#7ED9A5;--gsoft:#12291B;--blue:#0A84FF;--onG:#04170C;--seg:rgba(118,118,128,.32);--warn:#FF8A80;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#000;--card:#1C1C1E;--ink:#F5F5F7;--mute:#98989F;--line:rgba(235,235,245,.18);--g:#2FA862;--gd:#7ED9A5;--gsoft:#12291B;--blue:#0A84FF;--onG:#04170C;--seg:rgba(118,118,128,.32);--warn:#FF8A80;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Helvetica,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:520px;margin:0 auto;padding:12px 16px 48px}
+.demo{background:var(--gsoft);color:var(--gd);border-radius:12px;padding:8px 12px;font-size:14px}
+h1{font-size:32px;line-height:1.15;letter-spacing:-.02em;font-weight:700;margin:20px 0 6px}
+h2{font-size:20px;letter-spacing:-.01em;font-weight:600;margin:0 0 6px}
+p{margin:0 0 10px}
+.mute{color:var(--mute);font-size:15px}
+.seg{display:flex;background:var(--seg);border-radius:10px;padding:2px;margin:14px 0}
+.seg button{flex:1;padding:7px 2px;border:0;background:transparent;color:var(--ink);border-radius:8px;font:inherit;font-size:14px;font-weight:500}
+.seg button[aria-current="true"]{background:var(--card);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.card{background:var(--card);border-radius:18px;padding:16px;margin-bottom:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.two .card{margin:0}
+.big{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.2;margin:4px 0}
+.btn{display:block;width:100%;background:var(--g);color:var(--onG);border:0;border-radius:14px;padding:14px 16px;font:inherit;font-weight:600;cursor:pointer}
+.btn.alt{background:var(--gsoft);color:var(--gd)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btns{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+label{display:block;font-size:14px;color:var(--mute);margin:0 0 4px}
+input{width:100%;padding:12px;border:0;border-radius:12px;background:var(--seg);color:var(--ink);font:inherit;margin-bottom:12px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.vb{vertical-align:-2px;margin-left:4px}
+.row{display:flex;align-items:center;gap:12px}
+.av{width:44px;height:44px;border-radius:50%;background:var(--gsoft);color:var(--gd);display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
+.bar{height:10px;background:var(--seg);border-radius:6px;overflow:hidden;margin:8px 0 6px}
+.bar i{display:block;height:100%;background:var(--g);border-radius:6px}
+.prev{background:var(--gsoft);border-radius:12px;padding:10px 12px;font-size:15px;margin-bottom:12px}
+ul{list-style:none;margin:0;padding:0}
+li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:.5px solid var(--line)}
+li:last-child{border-bottom:0}
+.plus{color:var(--gd);font-weight:600;white-space:nowrap}
+.minus{color:var(--warn);font-weight:600;white-space:nowrap}
+#toast{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(40,40,44,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;border-radius:14px;padding:10px 14px;margin:10px 0;font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="demo">Демо-режим: деньги ненастоящие, платежи не проходят.</div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <main id="app"></main>
+</div>
+<script>
+var FEE = 0.10, PAY = 0.03;
+var feed = [
+  {id: 1, name: 'Асель', age: 23, city: 'Бишкек', t: 'Кофемашина', goal: 25000, raised: 12400},
+  {id: 2, name: 'Бекзат', age: 27, city: 'Ош', t: 'Ноутбук для учёбы', goal: 60000, raised: 41000},
+  {id: 3, name: 'Айгуль', age: 31, city: 'Каракол', t: 'Курсы английского', goal: 15000, raised: 3000},
+  {id: 4, name: 'Нурлан', age: 19, city: 'Жалал-Абад', t: 'iPhone', goal: 100000, raised: 8500}
+];
+var me = null, hist = [], earned = 0, tab = 'feed', giftTo = 0;
+// Telegram: имя берём из Телеграма. В демо этим данным можно верить, в боевой версии их проверяет сервер.
+var tg = window.Telegram && window.Telegram.WebApp, tgUser = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
+if (tg) { tg.ready(); tg.expand(); }
+var CHECK = '<svg class="vb" viewBox="0 0 20 20" width="16" height="16" role="img" aria-label="Проверен"><circle cx="10" cy="10" r="10" fill="var(--blue)"/><path d="M5.5 10.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function $(s) { return document.querySelector(s); }
+function fmt(n) { return n.toLocaleString('ru-RU') + ' сом'; }
+function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
+function say(t) { var e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(say.t); say.t = setTimeout(function () { e.hidden = true; }, 4000); }
+function num(id) { var v = parseInt($(id).value, 10); return isNaN(v) ? 0 : v; }
+function split(a) { var p = Math.round(a * FEE), f = Math.round(a * PAY); return {p: p, f: f, r: a - p - f}; }
+function pct(x) { return Math.min(100, Math.round(x.raised / x.goal * 100)); }
+
+function register() {
+  var n = tgUser ? String(tgUser.first_name || tgUser.username || 'Гость').trim() : $('#nm').value.trim(), a = num('#ag'), c = $('#ct').value.trim();
+  if (!n) { say('Введите никнейм или имя.'); return; }
+  if (a < 18) { say('Сервис только для людей от 18 лет. Введите свой возраст.'); return; }
+  if (a > 99) { say('Проверьте возраст: введите число от 18 до 99.'); return; }
+  if (!c) { say('Укажите, где вы живёте (город или село).'); return; }
+  me = {name: n, age: a, city: c, v: false, give: 0, got: 0, wish: null, done: 0};
+  render();
+}
+function verify() { me.v = true; render(); say('Проверка пройдена. Рядом с именем появилась синяя галочка.'); }
+function topup() {
+  var a = num('#tu');
+  if (a < 10) { say('Введите сумму пополнения от 10 сом.'); return; }
+  me.give += a; hist.unshift({t: 'Пополнение', s: '+' + fmt(a), c: 'plus'}); render(); say('Баланс для подарков пополнен на ' + fmt(a) + '.');
+}
+function withdraw() {
+  var a = num('#wd');
+  if (a < 10) { say('Введите сумму вывода от 10 сом.'); return; }
+  if (a > me.got) { say('Выводить можно только полученные деньги. Сейчас доступно ' + fmt(me.got) + '.'); return; }
+  me.got -= a; hist.unshift({t: 'Вывод на карту', s: '−' + fmt(a), c: 'minus'}); render(); say('Заявка на вывод ' + fmt(a) + ' создана.');
+}
+function makeWish() {
+  var t = $('#wt').value.trim(), g = num('#wg');
+  if (!t) { say('Напишите, на что копите. Например: iPhone.'); return; }
+  if (g < 500 || g > 1000000) { say('Цель должна быть от 500 до 1 000 000 сом.'); return; }
+  me.wish = {name: me.name, age: me.age, city: me.city, t: t, goal: g, raised: 0};
+  render(); say('Ваш «Исполним» создан. Теперь он виден в ленте.');
+}
+function newWish() { me.wish = null; me.done++; render(); }
+function openGift(id) { giftTo = id; render(); }
+function gift() {
+  var a = num('#ga'), p = feed.filter(function (x) { return x.id === giftTo; })[0];
+  if (a < 10) { say('Введите сумму подарка от 10 сом.'); return; }
+  if (a > me.give) { say('Не хватает денег на балансе «Для подарков». Пополните его во вкладке «Кошелёк».'); return; }
+  var s = split(a); me.give -= a; p.raised += s.r; earned += s.p; giftTo = 0;
+  hist.unshift({t: 'Подарок для ' + p.name, s: '−' + fmt(a), c: 'minus'}); render(); say(p.name + ' получит ' + fmt(s.r) + '.');
+}
+function incoming() {
+  if (!me.wish) { say('Сначала создайте свой «Исполним» во вкладке «Исполним».'); return; }
+  if (me.wish.raised >= me.wish.goal) { say('Ваша шкала уже заполнена.'); return; }
+  var s = split(1000); me.got += s.r; me.wish.raised += s.r; earned += s.p;
+  hist.unshift({t: 'Подарок от друга', s: '+' + fmt(s.r), c: 'plus'}); render(); say('Друг подарил 1 000 сом. Вам пришло ' + fmt(s.r) + '.');
+}
+function preview() {
+  var a = num('#ga'), b = $('#pv');
+  if (a < 10) { b.innerHTML = 'Введите сумму от 10 сом, и здесь появится расчёт.'; return; }
+  var s = split(a);
+  b.innerHTML = 'Вы отправляете <b>' + fmt(a) + '</b><br>Комиссия сервиса (' + Math.round(FEE * 100) + '%): ' + fmt(s.p) + '<br>Комиссия платёжной системы (условно ' + Math.round(PAY * 100) + '%): ' + fmt(s.f) + '<br>Получатель получит: <b>' + fmt(s.r) + '</b>';
+}
+function setTab(t) { tab = t; giftTo = 0; render(); }
+
+function verifyCard(why) {
+  return me.v ? '' : '<div class="card"><h2>Пройдите проверку</h2><p class="mute">' + why + ' После проверки у вас появится синяя галочка.</p><button class="btn" onclick="verify()">Пройти проверку (демо)</button></div>';
+}
+function wishCard(x, mine) {
+  var p = pct(x), full = x.raised >= x.goal, act = '';
+  if (!mine) {
+    if (full) act = '<p class="mute" style="margin:8px 0 0">Цель достигнута</p>';
+    else if (giftTo === x.id) act = '<div style="margin-top:12px"><label for="ga">Сумма подарка, сом</label><input id="ga" type="number" inputmode="numeric" min="10" step="1" placeholder="например, 100" oninput="preview()"><div class="prev" id="pv">Введите сумму от 10 сом, и здесь появится расчёт.</div><div class="btns"><button class="btn" onclick="gift()">Отправить</button><button class="btn alt" onclick="openGift(0)">Отмена</button></div></div>';
+    else act = '<button class="btn alt" style="margin-top:10px" onclick="openGift(' + x.id + ')">Подарить</button>';
+  }
+  return '<div class="card"><div class="row"><div class="av">' + esc(x.name.charAt(0).toUpperCase()) + '</div><div><b>' + esc(x.name) + '</b>' + CHECK + (mine ? ' <span class="mute">(вы)</span>' : '') + '<div class="mute">' + x.age + ' лет, ' + esc(x.city) + '</div></div></div>' +
+    '<h2 style="margin-top:14px">' + esc(x.t) + '</h2><div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + p + '"><i style="width:' + p + '%"></i></div>' +
+    '<div class="mute">Собрано ' + fmt(x.raised) + ' из ' + fmt(x.goal) + ' (' + p + '%)</div>' + act + '</div>';
+}
+function feedTab() {
+  var h = '<p class="mute">Люди, которые копят на свою цель. Выберите «Исполним» и подарите любую сумму.</p>';
+  if (me.wish) h += wishCard(me.wish, true);
+  return h + feed.map(function (x) { return wishCard(x, false); }).join('');
+}
+function wishTab() {
+  var w = me.wish, h = verifyCard('Пока проверка не пройдена, создать «Исполним» нельзя.');
+  if (!w) {
+    return h + '<div class="card"><h2>Новый «Исполним»</h2><p class="mute">Одновременно можно иметь только один «Исполним». Новый можно создать, когда шкала заполнится.</p>' +
+      '<label for="wt">На что копите</label><input id="wt" type="text" maxlength="40" placeholder="например, iPhone"><label for="wg">Сколько нужно, сом</label><input id="wg" type="number" inputmode="numeric" min="500" step="1" placeholder="например, 100000">' +
+      '<button class="btn"' + (me.v ? '' : ' disabled') + ' onclick="makeWish()">Создать «Исполним»</button></div>';
+  }
+  var full = w.raised >= w.goal;
+  return h + wishCard(w, true) + (full
+    ? '<div class="card"><h2>Шкала заполнена</h2><p class="mute">Деньги в разделе «Полученные». Теперь можно создать новый «Исполним».</p><button class="btn" onclick="newWish()">Создать новый «Исполним»</button></div>'
+    : '<div class="card"><p class="mute">Новый «Исполним» можно будет создать, когда шкала заполнится.</p><button class="btn alt" onclick="incoming()">Друг дарит 1 000 сом (демо)</button></div>');
+}
+function walletTab() {
+  var d = me.v ? '' : ' disabled';
+  var l = hist.length ? '<ul>' + hist.map(function (x) { return '<li><span>' + esc(x.t) + '</span><span class="' + x.c + '">' + esc(x.s) + '</span></li>'; }).join('') + '</ul>' : '<p class="mute">Операций пока нет.</p>';
+  return verifyCard('Пока проверка не пройдена, пополнять баланс и выводить деньги нельзя.') +
+    '<div class="two"><div class="card"><div class="mute">Для подарков</div><div class="big">' + fmt(me.give) + '</div><div class="mute">Можно только отправлять</div></div><div class="card"><div class="mute">Полученные</div><div class="big">' + fmt(me.got) + '</div><div class="mute">Можно только выводить</div></div></div>' +
+    '<div class="card"><h2>Пополнить</h2><label for="tu">Сумма, сом</label><input id="tu" type="number" inputmode="numeric" min="10" step="1" placeholder="например, 500"><button class="btn"' + d + ' onclick="topup()">Пополнить</button></div>' +
+    '<div class="card"><h2>Вывести</h2><label for="wd">Сумма, сом</label><input id="wd" type="number" inputmode="numeric" min="10" step="1" placeholder="например, 200"><button class="btn"' + d + ' onclick="withdraw()">Вывести</button></div>' +
+    '<div class="card"><h2>История</h2>' + l + '</div>' +
+    '<div class="card"><h2>Заработок сервиса (для владельца)</h2><div class="big">' + fmt(earned) + '</div><p class="mute">Ваша комиссия ' + Math.round(FEE * 100) + '% со всех подарков в демо. Комиссию платёжной системы забирает банк или партнёр.</p></div>';
+}
+function profileTab() {
+  return '<div class="card"><div class="row"><div class="av">' + esc(me.name.charAt(0).toUpperCase()) + '</div><div><b>' + esc(me.name) + '</b>' + (me.v ? CHECK : '') + '<div class="mute">' + me.age + ' лет, ' + esc(me.city) + '</div></div></div></div>' +
+    '<div class="card"><ul><li><span>Проверка</span><span class="mute">' + (me.v ? 'пройдена' : 'не пройдена') + '</span></li><li><span>Завершённых «Исполним»</span><span class="mute">' + me.done + '</span></li><li><span>Активный «Исполним»</span><span class="mute">' + (me.wish ? esc(me.wish.t) : 'нет') + '</span></li></ul></div>';
+}
+function render() {
+  var app = $('#app');
+  if (!me) {
+    app.innerHTML = '<h1>Копите на мечту вместе с людьми</h1><p class="mute">Создайте свой «Исполним», например iPhone за 100 000 сом, и люди смогут подарить вам любую сумму. «Исполним» закрывается, когда шкала заполнена.</p>' +
+      '<div class="card">' + (tgUser ? '' : '<label for="nm">Никнейм или имя</label><input id="nm" type="text" maxlength="30" placeholder="например, Аман">') + '<label for="ag">Сколько вам лет</label><input id="ag" type="number" inputmode="numeric" min="18" max="99" placeholder="от 18"><label for="ct">Где вы живёте</label><input id="ct" type="text" maxlength="40" placeholder="например, Бишкек"><button class="btn" onclick="register()">Продолжить</button></div>';
+    return;
+  }
+  var tabs = [['feed', 'Лента'], ['wish', 'Исполним'], ['wallet', 'Кошелёк'], ['me', 'Профиль']].map(function (t) {
+    return '<button onclick="setTab(\'' + t[0] + '\')"' + (tab === t[0] ? ' aria-current="true"' : '') + '>' + t[1] + '</button>';
+  }).join('');
+  app.innerHTML = '<h1>Привет, ' + esc(me.name) + (me.v ? CHECK : '') + '</h1><nav class="seg" aria-label="Разделы">' + tabs + '</nav>' +
+    (tab === 'feed' ? feedTab() : tab === 'wish' ? wishTab() : tab === 'wallet' ? walletTab() : profileTab());
+}
+render();
+</script>
+</body>
+</html>
