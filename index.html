@@ -12,7 +12,7 @@
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *,*::before,*::after{box-sizing:inherit}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Helvetica,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
-.wrap{max-width:520px;margin:0 auto;padding:12px 16px 48px}
+.wrap{max-width:520px;margin:0 auto;padding:12px 16px 120px}
 .demo{background:var(--gsoft);color:var(--gd);border-radius:12px;padding:8px 12px;font-size:14px}
 h1{font-size:32px;line-height:1.15;letter-spacing:-.02em;font-weight:700;margin:20px 0 6px}
 h2{font-size:20px;letter-spacing:-.01em;font-weight:600;margin:0 0 6px}
@@ -44,6 +44,18 @@ li:last-child{border-bottom:0}
 .plus{color:var(--gd);font-weight:600;white-space:nowrap}
 .minus{color:var(--warn);font-weight:600;white-space:nowrap}
 #toast{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:rgba(40,40,44,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);color:#fff;border-radius:14px;padding:10px 14px;margin:10px 0;font-size:15px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;background:var(--card);background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-top:.5px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+.tabbar .in{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:520px}
+.tab{display:grid;place-items:center;width:52px;height:46px;border:0;background:transparent;color:var(--mute);border-radius:14px;padding:0;cursor:pointer}
+.tab svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current="true"]{color:var(--ink)}
+.tab[aria-current="true"] svg{fill:currentColor}
+.tab.plus{width:64px;background:var(--seg);color:var(--ink);border-radius:16px}
+.tab.plus svg{fill:none;stroke-width:2.2}
+.tab.plus[aria-current="true"]{background:var(--g);color:var(--onG)}
+.tab.plus[aria-current="true"] svg{fill:none}
+.tab .ava{width:34px;height:34px;border-radius:50%;background:var(--gsoft);color:var(--gd);display:grid;place-items:center;font-weight:700;font-size:15px}
+.tab[aria-current="true"] .ava{box-shadow:0 0 0 2px var(--g)}
 </style>
 </head>
 <body>
@@ -158,13 +170,15 @@ function wishTab() {
 }
 function walletTab() {
   var d = me.v ? '' : ' disabled';
-  var l = hist.length ? '<ul>' + hist.map(function (x) { return '<li><span>' + esc(x.t) + '</span><span class="' + x.c + '">' + esc(x.s) + '</span></li>'; }).join('') + '</ul>' : '<p class="mute">Операций пока нет.</p>';
   return verifyCard('Пока проверка не пройдена, пополнять баланс и выводить деньги нельзя.') +
     '<div class="two"><div class="card"><div class="mute">Для подарков</div><div class="big">' + fmt(me.give) + '</div><div class="mute">Можно только отправлять</div></div><div class="card"><div class="mute">Полученные</div><div class="big">' + fmt(me.got) + '</div><div class="mute">Можно только выводить</div></div></div>' +
     '<div class="card"><h2>Пополнить</h2><label for="tu">Сумма, сом</label><input id="tu" type="number" inputmode="numeric" min="10" step="1" placeholder="например, 500"><button class="btn"' + d + ' onclick="topup()">Пополнить</button></div>' +
     '<div class="card"><h2>Вывести</h2><label for="wd">Сумма, сом</label><input id="wd" type="number" inputmode="numeric" min="10" step="1" placeholder="например, 200"><button class="btn"' + d + ' onclick="withdraw()">Вывести</button></div>' +
-    '<div class="card"><h2>История</h2>' + l + '</div>' +
     '<div class="card"><h2>Заработок сервиса (для владельца)</h2><div class="big">' + fmt(earned) + '</div><p class="mute">Ваша комиссия ' + Math.round(FEE * 100) + '% со всех подарков в демо. Комиссию платёжной системы забирает банк или партнёр.</p></div>';
+}
+function giftsTab() {
+  var l = hist.length ? '<ul>' + hist.map(function (x) { return '<li><span>' + esc(x.t) + '</span><span class="' + x.c + '">' + esc(x.s) + '</span></li>'; }).join('') + '</ul>' : '<p class="mute">Операций пока нет. Подарите что-нибудь или пополните баланс.</p>';
+  return '<div class="card"><h2>Подарки и операции</h2>' + l + '</div>';
 }
 function profileTab() {
   return '<div class="card"><div class="row"><div class="av">' + esc(me.name.charAt(0).toUpperCase()) + '</div><div><b>' + esc(me.name) + '</b>' + (me.v ? CHECK : '') + '<div class="mute">' + me.age + ' лет, ' + esc(me.city) + '</div></div></div></div>' +
@@ -177,11 +191,21 @@ function render() {
       '<div class="card">' + (tgUser ? '' : '<label for="nm">Никнейм или имя</label><input id="nm" type="text" maxlength="30" placeholder="например, Аман">') + '<label for="ag">Сколько вам лет</label><input id="ag" type="number" inputmode="numeric" min="18" max="99" placeholder="от 18"><label for="ct">Где вы живёте</label><input id="ct" type="text" maxlength="40" placeholder="например, Бишкек"><button class="btn" onclick="register()">Продолжить</button></div>';
     return;
   }
-  var tabs = [['feed', 'Лента'], ['wish', 'Исполним'], ['wallet', 'Кошелёк'], ['me', 'Профиль']].map(function (t) {
-    return '<button onclick="setTab(\'' + t[0] + '\')"' + (tab === t[0] ? ' aria-current="true"' : '') + '>' + t[1] + '</button>';
+  var IC = {
+    feed: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
+    wallet: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="M3 10h18M16 14.5h2"/></svg>',
+    wish: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+    gifts: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-8-4.7-8-10.2A4.6 4.6 0 0 1 12 7.6a4.6 4.6 0 0 1 8 2.7c0 5.5-8 10.2-8 10.2z"/></svg>'
+  };
+  var items = [['feed', 'Лента'], ['wallet', 'Кошелёк'], ['wish', 'Исполним'], ['gifts', 'Подарки'], ['me', 'Профиль']];
+  var tabs = items.map(function (t) {
+    var cur = tab === t[0] ? ' aria-current="true"' : '', cls = t[0] === 'wish' ? 'tab plus' : 'tab';
+    var inner = t[0] === 'me' ? '<span class="ava">' + esc(me.name.charAt(0).toUpperCase()) + '</span>' : IC[t[0]];
+    return '<button class="' + cls + '" aria-label="' + t[1] + '" title="' + t[1] + '" onclick="setTab(\'' + t[0] + '\')"' + cur + '>' + inner + '</button>';
   }).join('');
-  app.innerHTML = '<h1>Привет, ' + esc(me.name) + (me.v ? CHECK : '') + '</h1><nav class="seg" aria-label="Разделы">' + tabs + '</nav>' +
-    (tab === 'feed' ? feedTab() : tab === 'wish' ? wishTab() : tab === 'wallet' ? walletTab() : profileTab());
+  app.innerHTML = '<h1>Привет, ' + esc(me.name) + (me.v ? CHECK : '') + '</h1>' +
+    (tab === 'feed' ? feedTab() : tab === 'wish' ? wishTab() : tab === 'wallet' ? walletTab() : tab === 'gifts' ? giftsTab() : profileTab()) +
+    '<nav class="tabbar" aria-label="Разделы"><div class="in">' + tabs + '</div></nav>';
 }
 render();
 </script>
